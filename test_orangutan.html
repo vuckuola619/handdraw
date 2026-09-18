@@ -1,0 +1,331 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Orangutan Field Sketch</title>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script src="core.js"></script>
+<script>
+'use strict';
+
+PALETTES.paperInk.paperBand = null;
+PALETTES.paperInk.paper = '#faf6ee';
+PALETTES.paperInk.ink = '#1c1917';
+usePalette(PALETTES.paperInk);
+
+function drawOrangutanFieldSketch(c, cx, cy, scale = 1.35, seed = 55) {
+  c.save();
+  c.translate(cx, cy);
+  c.scale(scale, scale);
+  c.lineJoin = 'round';
+  c.lineCap = 'round';
+
+  const r = rng(seed);
+
+  // ----------------------------------------------------
+  // 1. GNARLED RAINFOREST CANOPY BRANCH & FOLIAGE
+  // ----------------------------------------------------
+  // Heavy ironwood bough traversing the scene
+  const bY = -180;
+  const bPts = [
+    [-450, bY - 20], [-250, bY - 5], [-60, bY + 10], [140, bY - 8], [350, bY + 15], [480, bY - 10]
+  ];
+  c.strokeStyle = '#422e22'; c.lineWidth = 36;
+  wob(c, bPts, 2.0, seed + 1);
+  c.strokeStyle = '#271912'; c.lineWidth = 2.0;
+  wob(c, bPts.map(([x, y]) => [x, y - 10]), 1.2, seed + 2);
+  wob(c, bPts.map(([x, y]) => [x, y + 10]), 1.2, seed + 3);
+
+  // Clustered tropical jungle leaves & climbing ficus
+  for (let lx = -420; lx <= 420; lx += 60) {
+    if (Math.abs(lx) > 130) {
+      c.fillStyle = '#446142';
+      c.beginPath();
+      c.ellipse(lx, bY - 24, 28, 12, (lx > 0 ? 0.3 : -0.3), 0, TAU);
+      c.fill();
+      c.strokeStyle = '#1c1917'; c.lineWidth = 1.4;
+      wob(c, ellPts(lx, bY - 24, 28, 12, (lx > 0 ? 0.3 : -0.3), 16), 1.0, seed + lx, true);
+    }
+  }
+
+  // ----------------------------------------------------
+  // 2. ADULT MALE ORANGUTAN ANATOMY (Hunched, Seated on Branch)
+  // ----------------------------------------------------
+  // When seated/perched:
+  // The torso is heavy and pyriform (pear-shaped), resting on the branch.
+  // The arms reach out and grip the bough on both sides.
+  // The shoulders are hunched high, covered in long, shaggy hair cascading down.
+
+  // BACK / SHOULDERS / TORSO SILHOUETTE
+  const torsoP = new Path2D();
+  torsoP.moveTo(-90, -40);                         // left shoulder
+  torsoP.bezierCurveTo(-140, -10, -165, 50, -155, 120); // left upper back
+  torsoP.bezierCurveTo(-150, 180, -110, 225, -60, 240); // left flank to thigh
+  torsoP.bezierCurveTo(-20, 245, 20, 245, 60, 240);     // rump on branch
+  torsoP.bezierCurveTo(110, 225, 150, 180, 155, 120);   // right flank
+  torsoP.bezierCurveTo(165, 50, 140, -10, 90, -40);     // right shoulder
+  torsoP.bezierCurveTo(55, -65, -55, -65, -90, -40);    // nape of neck
+  torsoP.closePath();
+
+  // Base coat fill: deep rich reddish-cinnamon
+  c.fillStyle = '#7a3418'; c.fill(torsoP);
+
+  // Directional Shaggy Fur: Long hanging clumps cascading down
+  c.save();
+  c.clip(torsoP);
+  // Darker undercoat shadow
+  c.fillStyle = '#4a1e0d';
+  c.beginPath(); c.ellipse(0, 140, 120, 90, 0, 0, TAU); c.fill();
+
+  // Fine hand-drawn fur hatching in layers
+  c.strokeStyle = '#3e170a'; c.lineWidth = 1.4;
+  for (let fx = -140; fx <= 140; fx += 10) {
+    for (let fy = -30; fy < 230; fy += 20) {
+      const strandLen = 28 + r() * 26;
+      const strandAngle = Math.PI / 2 + (fx / 160) * 0.4 + (r() - .5) * 0.3;
+      c.beginPath();
+      c.moveTo(fx, fy);
+      c.quadraticCurveTo(
+        fx + Math.cos(strandAngle) * strandLen * 0.5 + (r() - .5) * 6,
+        fy + Math.sin(strandAngle) * strandLen * 0.5,
+        fx + Math.cos(strandAngle) * strandLen,
+        fy + Math.sin(strandAngle) * strandLen
+      );
+      c.stroke();
+    }
+  }
+
+  // Golden-copper highlight strands on top of shoulders
+  c.strokeStyle = alpha('#c66d2a', .75); c.lineWidth = 1.2;
+  for (let hx = -110; hx <= 110; hx += 12) {
+    const hy = -20 + Math.abs(hx) * 0.25;
+    const hLen = 35 + r() * 20;
+    c.beginPath();
+    c.moveTo(hx, hy);
+    c.lineTo(hx + (hx > 0 ? 8 : -8), hy + hLen);
+    c.stroke();
+  }
+  c.restore();
+
+  c.strokeStyle = '#1c1917'; c.lineWidth = 2.6;
+  c.stroke(torsoP);
+
+  // ----------------------------------------------------
+  // 3. POWERFUL ARMS REACHING UP & OUT TO GRIP THE BOUGH
+  // ----------------------------------------------------
+  // Left Arm
+  const leftArmPts = [
+    [-90, -40], [-145, -95], [-175, bY + 15]
+  ];
+  // Right Arm
+  const rightArmPts = [
+    [90, -40], [145, -95], [175, bY + 15]
+  ];
+
+  for (const [armPts, s] of [[leftArmPts, -1], [rightArmPts, 1]]) {
+    // Muscular Arm Volume
+    c.strokeStyle = '#1c1917'; c.lineWidth = 26;
+    wob(c, armPts, 1.4, seed + (s === 1 ? 10 : 20));
+    c.strokeStyle = '#7a3418'; c.lineWidth = 21;
+    wob(c, armPts, 1.0, seed + (s === 1 ? 11 : 21));
+
+    // Fur fringe trailing from elbows
+    c.strokeStyle = '#4a1e0d'; c.lineWidth = 1.3;
+    const [elbowX, elbowY] = armPts[1];
+    for (let f = 0; f < 8; f++) {
+      const fx0 = elbowX + s * f * 4, fy0 = elbowY + f * 5;
+      wob(c, [[fx0, fy0], [fx0 + s * 22, fy0 + 26]], 0.8, seed + f + (s === 1 ? 30 : 40));
+    }
+  }
+
+  // Grasping Hands wrapped around the bough
+  function drawGraspingHand(hx, hy, s) {
+    // Palm pad
+    c.fillStyle = '#26130b';
+    c.beginPath(); c.ellipse(hx, hy, 16, 12, s * 0.3, 0, TAU); c.fill();
+    // 4 Long articulated fingers curled over top of branch
+    c.strokeStyle = '#1c1917'; c.lineWidth = 4.8;
+    for (let f = 0; f < 4; f++) {
+      const fx = hx - s * 12 + s * f * 8;
+      const finger = [
+        [fx, hy + 8],
+        [fx, hy - 12],
+        [fx + s * 4, hy - 22],
+        [fx + s * 8, hy - 16]
+      ];
+      wob(c, finger, 0.8, seed + 100 + f + (s === 1 ? 10 : 0));
+      // Knuckle calluses
+      c.fillStyle = '#5a2b16';
+      c.beginPath(); c.arc(fx, hy - 12, 2.8, 0, TAU); c.fill();
+    }
+    // Opposable thumb grasping below
+    wob(c, [[hx - s * 10, hy + 6], [hx - s * 16, hy + 16]], 0.8, seed + 110 + (s === 1 ? 5 : 0));
+  }
+  drawGraspingHand(-175, bY, -1);
+  drawGraspingHand(175, bY, 1);
+
+  // ----------------------------------------------------
+  // 4. LEGS TUCKED UPON THE BOUGH
+  // ----------------------------------------------------
+  // Muscular thighs and grasping prehensile feet gripping the lower bark
+  for (const s of [-1, 1]) {
+    const legPts = [
+      [s * 60, 210], [s * 110, 245], [s * 85, 275]
+    ];
+    c.strokeStyle = '#1c1917'; c.lineWidth = 22;
+    wob(c, legPts, 1.2, seed + (s === 1 ? 120 : 130));
+    c.strokeStyle = '#7a3418'; c.lineWidth = 17;
+    wob(c, legPts, 0.8, seed + (s === 1 ? 121 : 131));
+
+    // Foot gripping branch
+    const ftX = s * 85, ftY = 275;
+    c.fillStyle = '#26130b';
+    c.beginPath(); c.ellipse(ftX, ftY, 14, 9, 0, 0, TAU); c.fill();
+    c.strokeStyle = '#1c1917'; c.lineWidth = 3.6;
+    // 4 curved toes
+    for (let t = 0; t < 4; t++) {
+      const tx = ftX - s * 8 + s * t * 6;
+      wob(c, [[tx, ftY + 4], [tx + s * 4, ftY + 16]], 0.6, seed + 140 + t + (s === 1 ? 10 : 0));
+    }
+    // Large opposable hallux (big toe)
+    wob(c, [[ftX - s * 8, ftY], [ftX - s * 16, ftY + 8]], 0.8, seed + 150 + (s === 1 ? 5 : 0));
+  }
+
+  // ----------------------------------------------------
+  // 5. HEAD & FACIAL DISC (Adult Flanged Male Portrait)
+  // ----------------------------------------------------
+  // Sagittal Crest & Crown Fur
+  const crestP = new Path2D();
+  crestP.moveTo(-45, -75);
+  crestP.quadraticCurveTo(0, -125, 45, -75);
+  crestP.quadraticCurveTo(0, -65, -45, -75);
+  crestP.closePath();
+  c.fillStyle = '#8a3c1e'; c.fill(crestP);
+  c.strokeStyle = '#1c1917'; c.lineWidth = 2.2; c.stroke(crestP);
+
+  // Crown hair radiating outwards
+  c.strokeStyle = '#4e1e0c'; c.lineWidth = 1.3;
+  for (let a = -Math.PI * .85; a <= -Math.PI * .15; a += .1) {
+    const x0 = Math.cos(a) * 35, y0 = -85 + Math.sin(a) * 25;
+    const x1 = Math.cos(a) * 58, y1 = -85 + Math.sin(a) * 45;
+    wob(c, [[x0, y0], [x1, y1]], 0.8, seed + 160 + (a * 10 | 0));
+  }
+
+  // Large Fleshy Cheek Pads (Flanges / Bantalan Pipi)
+  // Characteristic crescent-shaped fibro-fatty pads flanking the face
+  for (const s of [-1, 1]) {
+    const flangePts = [
+      [s * 36, -85],
+      [s * 82, -65],
+      [s * 92, -25],
+      [s * 85, 15],
+      [s * 55, 38],
+      [s * 34, 18],
+      [s * 32, -40]
+    ];
+    const fp = polyPath(flangePts);
+    c.fillStyle = '#4e2012'; c.fill(fp);
+
+    // Textured skin wrinkles on cheek pads
+    c.save(); c.clip(fp);
+    c.strokeStyle = alpha('#1c1917', .5); c.lineWidth = 1.0;
+    for (let ly = -75; ly <= 30; ly += 7) {
+      c.beginPath();
+      c.moveTo(s * 30, ly);
+      c.quadraticCurveTo(s * 65, ly + 4, s * 95, ly - 2);
+      c.stroke();
+    }
+    c.restore();
+
+    c.strokeStyle = '#1c1917'; c.lineWidth = 2.4;
+    wob(c, flangePts, 1.2, seed + 180 + s, true);
+  }
+
+  // Inflatable Gular Throat Sac (Kantung Suara) beneath chin
+  const gularP = new Path2D();
+  gularP.moveTo(-45, 10);
+  gularP.bezierCurveTo(-50, 55, 50, 55, 45, 10);
+  gularP.closePath();
+  c.fillStyle = '#421a0e'; c.fill(gularP);
+  c.strokeStyle = '#1c1917'; c.lineWidth = 2.2; c.stroke(gularP);
+  // Throat skin folds
+  c.strokeStyle = alpha('#1c1917', .5); c.lineWidth = 1.0;
+  wob(c, [[-30, 24], [0, 32], [30, 24]], 0.6, seed + 190);
+  wob(c, [[-25, 38], [0, 44], [25, 38]], 0.6, seed + 191);
+
+  // Bare Dark Facial Skin Disc
+  const faceP = new Path2D();
+  faceP.moveTo(-32, -70);
+  faceP.bezierCurveTo(-38, -40, -36, -5, -28, 12);
+  faceP.bezierCurveTo(-15, 20, 15, 20, 28, 12);
+  faceP.bezierCurveTo(36, -5, 38, -40, 32, -70);
+  faceP.bezierCurveTo(15, -76, -15, -76, -32, -70);
+  faceP.closePath();
+
+  c.fillStyle = '#2b140b'; c.fill(faceP);
+  c.strokeStyle = '#1c1917'; c.lineWidth = 2.4; c.stroke(faceP);
+
+  // Heavy Supraorbital Brow Ridge (Tulang Alis)
+  c.strokeStyle = '#1c1917'; c.lineWidth = 3.4;
+  wob(c, [[-26, -52], [-10, -56], [0, -55], [10, -56], [26, -52]], 0.8, seed + 200);
+
+  // Deep-Set Soulful Primate Eyes (Intelligent, gentle gaze)
+  for (const ex of [-14, 14]) {
+    const ey = -44;
+    // Sclera / dark socket
+    c.fillStyle = '#140804';
+    c.beginPath(); c.ellipse(ex, ey, 6.5, 4.8, 0, 0, TAU); c.fill();
+    // Warm amber-brown iris
+    c.fillStyle = '#b86828';
+    c.beginPath(); c.arc(ex, ey, 3.4, 0, TAU); c.fill();
+    // Black pupil
+    c.fillStyle = '#050201';
+    c.beginPath(); c.arc(ex, ey, 1.8, 0, TAU); c.fill();
+    // Tiny specular catchlight
+    c.fillStyle = '#ffffff';
+    c.beginPath(); c.arc(ex + 1.1, ey - 1.1, 0.9, 0, TAU); c.fill();
+
+    // Wrinkles radiating from eye corners
+    c.strokeStyle = alpha('#1c1917', .7); c.lineWidth = 1.0;
+    wob(c, [[ex - 6, ey - 6], [ex, ey - 7], [ex + 6, ey - 6]], 0.5, seed + 205 + ex);
+    wob(c, [[ex - 6, ey + 6], [ex, ey + 7], [ex + 6, ey + 6]], 0.5, seed + 206 + ex);
+  }
+
+  // Broad Flattened Nose with wide, flaring, upturned nostrils
+  c.fillStyle = '#180905';
+  c.beginPath(); c.ellipse(-7, -22, 4.0, 2.8, 0.35, 0, TAU); c.fill();
+  c.beginPath(); c.ellipse(7, -22, 4.0, 2.8, -0.35, 0, TAU); c.fill();
+  c.strokeStyle = '#1c1917'; c.lineWidth = 1.6;
+  wob(c, [[-12, -26], [-7, -19], [0, -21], [7, -19], [12, -26]], 0.6, seed + 210);
+
+  // Gentle, Expressive Mouth & Muzzle
+  // Upper lip
+  wob(c, [[-16, -6], [-6, -4], [0, -5], [6, -4], [16, -6]], 0.8, seed + 215);
+  // Lower lip crease
+  wob(c, [[-12, 1], [0, 3], [12, 1]], 0.8, seed + 216);
+
+  // Nasolabial facial folds
+  c.strokeStyle = alpha('#1c1917', .6); c.lineWidth = 1.0;
+  wob(c, [[-22, -30], [-25, -12], [-18, 0]], 0.6, seed + 220);
+  wob(c, [[22, -30], [25, -12], [18, 0]], 0.6, seed + 221);
+
+  // Editorial Botanical / Field Annotation
+  c.fillStyle = '#1c1917';
+  c.font = 'italic 16px "Georgia", Baskerville, serif';
+  c.textAlign = 'left';
+  c.fillText('Fig. 6 — Pongo pygmaeus (Adult flanged male)', -380, 360);
+  c.font = '12px ui-monospace, monospace';
+  c.fillStyle = alpha('#1c1917', .65);
+  c.fillText('NATURAL HISTORY FIELD SURVEY · TANJUNG PUTING, CENTRAL BORNEO', -380, 385);
+
+  c.restore();
+}
+
+const TIMELINE = [
+  { name: 'orangutan', dur: 1.0, fn: (c) => { paper(c); drawOrangutanFieldSketch(c, CX, CY - 20, 1.35, 55); } }
+];
+
+defineFilm({
+  palette: 'paperInk',
+  timeline: TIMELINE,
+  format: { ar: '16:9', width: 1920 }
+});
+</script>

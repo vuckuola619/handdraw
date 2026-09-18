@@ -1,0 +1,16 @@
+# Dependencies
+node_modules/
+
+# Frame cache and intermediate renders
+out/*-frames/
+out/*-silent.mp4
+out/test_*
+
+# Temporary references
+ref_*
+
+# OS and logs
+*.log
+.DS_Store
+Thumbs.db
+.env
